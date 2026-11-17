@@ -5,6 +5,8 @@
 
 .blend は読むだけで保存しない。座標は Blender (x,y,z) -> MC (x, z, -y) に変換し、
 プレイヤーの足元 (Blender の (3,0,0)) を原点にする。1 Blender 単位 = 1 ブロック。
+クリップ区間にキーが 1 つも無い回転・スケールの fcurve は、他クリップのキーの定数外挿が漏れないよう
+ミュートして既定値(回転 0 / スケール 1)で書き出す。それ以外(location 等)のキー無しはエラーにする。
 """
 import json
 import math
@@ -71,6 +73,47 @@ def matrix_from_list(vals):
     r = Quaternion((vals[6], vals[3], vals[4], vals[5])).to_matrix().to_4x4()
     s = Matrix.Diagonal(Vector((vals[7], vals[8], vals[9], 1.0)))
     return t @ r @ s
+
+
+def action_fcurves(act):
+    try:
+        return list(act.fcurves)
+    except AttributeError:
+        out = []
+        for layer in act.layers:
+            for strip in layer.strips:
+                for bag in strip.channelbags:
+                    out.extend(bag.fcurves)
+        return out
+
+
+REST_VALUES = {"rotation_euler": lambda i: 0.0, "rotation_quaternion": lambda i: 1.0 if i == 0 else 0.0,
+               "scale": lambda i: 1.0}
+
+
+def mute_unkeyed(objs, cname, start, end):
+    """[start,end] にキーが無い fcurve をミュートして既定値を入れる。戻り値はミュートした fcurve のリスト。"""
+    muted = []
+    try:
+        for o in objs:
+            for fc in action_fcurves(o.animation_data.action):
+                if fc.mute or any(start <= k.co[0] <= end for k in fc.keyframe_points):
+                    continue
+                if fc.data_path not in REST_VALUES:
+                    raise RuntimeError(f"クリップ {cname} の区間にキーが無い: {o.name} {fc.data_path}[{fc.array_index}]")
+                fc.mute = True
+                muted.append(fc)
+                getattr(o, fc.data_path)[fc.array_index] = REST_VALUES[fc.data_path](fc.array_index)
+                print(f"[rest] {cname} {o.name} {fc.data_path} {fc.array_index}")
+    except Exception:
+        unmute(muted)
+        raise
+    return muted
+
+
+def unmute(muted):
+    for fc in muted:
+        fc.mute = False
 
 
 def out_path():
@@ -199,16 +242,20 @@ def main():
     for cname, (start, end, loop) in CLIPS.items():
         frames = []
         prev_q = [None] * len(groups)
-        for f in range(start, end + 1):
-            scene.frame_set(f)
-            row = []
-            for j, (g, parent) in enumerate(groups):
-                loc, q, s = trs(conj(rel_matrix(g, parent)))
-                if prev_q[j] is not None and prev_q[j].dot(q) < 0:
-                    q = -q
-                prev_q[j] = q
-                row.append(trs_list(loc, q, s))
-            frames.append(row)
+        muted = mute_unkeyed(group_objs, cname, start, end)
+        try:
+            for f in range(start, end + 1):
+                scene.frame_set(f)
+                row = []
+                for j, (g, parent) in enumerate(groups):
+                    loc, q, s = trs(conj(rel_matrix(g, parent)))
+                    if prev_q[j] is not None and prev_q[j].dot(q) < 0:
+                        q = -q
+                    prev_q[j] = q
+                    row.append(trs_list(loc, q, s))
+                frames.append(row)
+        finally:
+            unmute(muted)
         clips_json[cname] = {"start": start, "end": end, "loop": loop, "frames": frames}
 
     data = {
@@ -234,25 +281,29 @@ def main():
     for f, cname in ((155, "appear"), (61, "guide")):
         clip = clips_json[cname]
         row = clip["frames"][f - clip["start"]]
-        scene.frame_set(f)
+        muted = mute_unkeyed(group_objs, cname, clip["start"], clip["end"])
+        try:
+            scene.frame_set(f)
 
-        def group_world(name):
-            m = matrix_from_list(row[group_index[name]])
-            p = parent_of[name]
-            return (anchor_m if p is None else group_world(p)) @ m
+            def group_world(name):
+                m = matrix_from_list(row[group_index[name]])
+                p = parent_of[name]
+                return (anchor_m if p is None else group_world(p)) @ m
 
-        for oname in ("Head", "Eye_L", "EarIn_L"):
-            gname, center_g, o = baked_centers[oname]
-            me = o.data
-            local_c = sum((v.co for v in me.vertices), Vector((0, 0, 0))) / len(me.vertices)
-            expected = C3 @ ((o.matrix_world @ local_c) - PLAYER_ORIGIN)
-            # baked_centers は 5 桁丸め前の値なので、JSON と同じ丸めを通す
-            center_r = Vector([r5(c) for c in center_g])
-            got = group_world(gname) @ center_r
-            err = (got - expected).length
-            max_err = max(max_err, err)
-            print(f"[check] frame {f} {oname}: expected={tuple(round(c, 5) for c in expected)} "
-                  f"got={tuple(round(c, 5) for c in got)} err={err:.2e}")
+            for oname in ("Head", "Eye_L", "EarIn_L"):
+                gname, center_g, o = baked_centers[oname]
+                me = o.data
+                local_c = sum((v.co for v in me.vertices), Vector((0, 0, 0))) / len(me.vertices)
+                expected = C3 @ ((o.matrix_world @ local_c) - PLAYER_ORIGIN)
+                # baked_centers は 5 桁丸め前の値なので、JSON と同じ丸めを通す
+                center_r = Vector([r5(c) for c in center_g])
+                got = group_world(gname) @ center_r
+                err = (got - expected).length
+                max_err = max(max_err, err)
+                print(f"[check] frame {f} {oname}: expected={tuple(round(c, 5) for c in expected)} "
+                      f"got={tuple(round(c, 5) for c in got)} err={err:.2e}")
+        finally:
+            unmute(muted)
     assert max_err <= 1e-4, f"検算の誤差が大きい: {max_err}"
 
     size = os.path.getsize(path)

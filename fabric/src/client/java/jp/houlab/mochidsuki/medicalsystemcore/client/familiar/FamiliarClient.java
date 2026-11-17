@@ -4,6 +4,7 @@ import jp.houlab.mochidsuki.medicalsystemcore.capability.ModAttachments;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 import org.joml.Matrix4f;
@@ -68,7 +69,7 @@ public final class FamiliarClient {
 
     /**
      * 使い魔の配置。groups は持ち主の補間位置(ownerPos)を原点とした各 group の行列
-     * ({@code RotY(-yaw) · anchor · group を親から順に T·R·S})。
+     * ({@code RotY(-yaw) · anchor · group を親から順に T·R·S}。yaw は持ち主の体の yaw)。
      */
     public record Placement(FamiliarModel model, Vec3 ownerPos, Matrix4f[] groups) {
         /** root(Fairy group)の原点のワールド座標。 */
@@ -97,8 +98,9 @@ public final class FamiliarClient {
             return null;
         }
         Vec3 ownerPos = player.getPosition(partialTick);
-        // 視線の yaw(ピッチは使わない)。補間済み
-        float yaw = player.getYRot(partialTick);
+        // 体の yaw(補間済み。ピッチは使わない)。頭の向きに付くと視線を向けた分だけ使い魔も回って照準が合わない。
+        // 体の向きは静止中は頭の旋回に追従しないので、使い魔を見て右クリックできる
+        float yaw = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
         return new Placement(current, ownerPos, FamiliarPose.groupMatrices(current, pose, yaw));
     }
 }

@@ -12,7 +12,7 @@ final class FamiliarPose {
      * {@code RotY(-yaw) · anchor · root の T·R·S · ... · 親から順にたどった T·R·S}。
      *
      * @param pose group ごとの TRS(group × 10 個の float)
-     * @param yawDegrees 持ち主の視線の yaw(度)。yaw 0 のとき使い魔のモデルの +Z が正面
+     * @param yawDegrees 持ち主の体の yaw(度)。yaw 0 のとき使い魔のモデルの +Z が正面
      */
     static Matrix4f[] groupMatrices(FamiliarModel model, float[] pose, float yawDegrees) {
         Matrix4f base = new Matrix4f().rotateY((float) Math.toRadians(-yawDegrees)).mul(model.anchorMatrix());
