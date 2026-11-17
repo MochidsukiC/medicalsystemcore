@@ -179,10 +179,15 @@ public class MedicalBagMenu extends AbstractContainerMenu {
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            Identifier key = BuiltInRegistries.ITEM.getKey(stack.getItem());
-            return key != null
-                    && key.getNamespace().equals(Medicalsystemcore.MODID)
-                    && !stack.is(ModItems.MEDICAL_BAG);
+            return canStoreInBag(stack);
         }
+    }
+
+    /** バッグ(と使い魔のバッグ)に入れられるか: この MOD のアイテムで、医療バッグ自身ではない。 */
+    public static boolean canStoreInBag(ItemStack stack) {
+        Identifier key = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        return key != null
+                && key.getNamespace().equals(Medicalsystemcore.MODID)
+                && !stack.is(ModItems.MEDICAL_BAG);
     }
 }

@@ -1,5 +1,7 @@
 package jp.houlab.mochidsuki.medicalsystemcore.client;
 
+import jp.houlab.mochidsuki.medicalsystemcore.client.familiar.FamiliarClient;
+
 /**
  * ワールドの参加・離脱時の処理を行うクライアントサイドハンドラー
  */
@@ -14,5 +16,7 @@ public class ClientWorldHandler {
     public static void onLevelChange() {
         // クライアントサイドの姿勢制御状態をクリア
         ClientPoseController.onClientDisconnect();
+        // 使い魔のアニメーション状態と吹き出し(新しいレベルのプレイヤーは「初めて」観測される)
+        FamiliarClient.clear();
     }
 }

@@ -7,6 +7,7 @@
 	"client": [
 		"ClientInputAccessor",
 		"LocalPlayerMixin",
+		"MinecraftMixin",
 		"MouseHandlerMixin"
 	],
 	"injectors": {

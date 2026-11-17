@@ -26,6 +26,10 @@ public final class ModMenus {
     public static final MenuType<MedicalBagMenu> MEDICAL_BAG_MENU = register("medical_bag_menu",
             new ExtendedMenuType<MedicalBagMenu, InteractionHand>(MedicalBagMenu::new, InteractionHand.STREAM_CODEC));
 
+    // 使い魔のバッグはデータを渡さない通常のメニュー(中身はサーバーの attachment から読む)
+    public static final MenuType<FamiliarMenu> FAMILIAR_MENU = register("familiar_menu",
+            new MenuType<>(FamiliarMenu::new, FeatureFlags.VANILLA_SET));
+
     private static <T extends AbstractContainerMenu> MenuType<T> register(String name, MenuType<T> type) {
         return Registry.register(BuiltInRegistries.MENU, Medicalsystemcore.id(name), type);
     }

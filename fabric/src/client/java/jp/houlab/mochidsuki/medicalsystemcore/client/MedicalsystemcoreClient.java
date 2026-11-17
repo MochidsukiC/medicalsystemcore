@@ -2,16 +2,23 @@ package jp.houlab.mochidsuki.medicalsystemcore.client;
 
 import jp.houlab.mochidsuki.medicalsystemcore.Medicalsystemcore;
 import jp.houlab.mochidsuki.medicalsystemcore.network.ClientboundConfigSyncPacket;
+import jp.houlab.mochidsuki.medicalsystemcore.network.ClientboundFamiliarHintPacket;
 import jp.houlab.mochidsuki.medicalsystemcore.network.ClientboundCoreStatsPacket;
 import jp.houlab.mochidsuki.medicalsystemcore.network.ClientboundRevokedLicensesSyncPacket;
 import jp.houlab.mochidsuki.medicalsystemcore.network.ClientboundStartQTEPacket;
 import jp.houlab.mochidsuki.medicalsystemcore.blockentity.ModBlockEntities;
+import jp.houlab.mochidsuki.medicalsystemcore.client.familiar.FamiliarBubble;
+import jp.houlab.mochidsuki.medicalsystemcore.client.familiar.FamiliarClient;
+import jp.houlab.mochidsuki.medicalsystemcore.client.familiar.FamiliarInteraction;
+import jp.houlab.mochidsuki.medicalsystemcore.client.familiar.FamiliarModelLoader;
+import jp.houlab.mochidsuki.medicalsystemcore.client.familiar.FamiliarRenderer;
 import jp.houlab.mochidsuki.medicalsystemcore.client.model.StretcherModel;
 import jp.houlab.mochidsuki.medicalsystemcore.client.renderer.RescueTabletOverlayRenderer;
 import jp.houlab.mochidsuki.medicalsystemcore.client.renderer.StretcherRenderer;
 import jp.houlab.mochidsuki.medicalsystemcore.client.renderer.blockentity.DefibrillatorBlockEntityRenderer;
 import jp.houlab.mochidsuki.medicalsystemcore.client.renderer.blockentity.HeadsideMonitorBlockEntityRenderer;
 import jp.houlab.mochidsuki.medicalsystemcore.client.renderer.blockentity.IVStandBlockEntityRenderer;
+import jp.houlab.mochidsuki.medicalsystemcore.client.screen.FamiliarScreen;
 import jp.houlab.mochidsuki.medicalsystemcore.client.screen.IVStandScreen;
 import jp.houlab.mochidsuki.medicalsystemcore.client.screen.MedicalBagScreen;
 import jp.houlab.mochidsuki.medicalsystemcore.entity.ModEntities;
@@ -53,6 +60,10 @@ public class MedicalsystemcoreClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(ClientboundRevokedLicensesSyncPacket.TYPE,
 				(payload, context) -> ClientPacketHandler.handleRevokedLicensesSync(payload));
 
+		// 使い魔のヒント(吹き出し)
+		ClientPlayNetworking.registerGlobalReceiver(ClientboundFamiliarHintPacket.TYPE,
+				(payload, context) -> FamiliarBubble.onHint(payload.hintId(), payload.args()));
+
 		// 救急ポータル画面に触る受信(段 5)
 		ClientPlayNetworking.registerGlobalReceiver(ClientboundOpenRescuePortalPacket.TYPE,
 				(payload, context) -> ClientRescuePortalHandler.openScreen(payload));
@@ -75,6 +86,13 @@ public class MedicalsystemcoreClient implements ClientModInitializer {
 		// メニューの画面(救急ポータルは Forge と同じく MenuScreens に登録せず、受信パケットで直接開く)
 		MenuScreens.register(ModMenus.IV_STAND_MENU, IVStandScreen::new);
 		MenuScreens.register(ModMenus.MEDICAL_BAG_MENU, MedicalBagScreen::new);
+		MenuScreens.register(ModMenus.FAMILIAR_MENU, FamiliarScreen::new);
+
+		// 使い魔: モデルの読み込み(リソース再読み込み)・描画(エンティティの submit 後)・右クリック判定と吹き出しの時間
+		FamiliarModelLoader.register();
+		FamiliarRenderer.register();
+		ClientTickEvents.START_CLIENT_TICK.register(FamiliarInteraction::onStartTick);
+		ClientTickEvents.END_CLIENT_TICK.register(FamiliarBubble::tick);
 
 		// 救急タブレットの追跡オーバーレイ(items/rescue_tablet.json の minecraft:special から参照される special model)
 		SpecialModelRenderers.ID_MAPPER.put(Medicalsystemcore.id("rescue_tablet_overlay"), RescueTabletOverlayRenderer.Unbaked.MAP_CODEC);
@@ -90,6 +108,7 @@ public class MedicalsystemcoreClient implements ClientModInitializer {
 				ClientConfigHandler.onDisconnect(connection);
 				ClientMedicalStateCleaner.onDisconnect();
 				ClientRescueStateCleaner.onDisconnect();
+				FamiliarClient.clear();
 			});
 		});
 
@@ -100,6 +119,7 @@ public class MedicalsystemcoreClient implements ClientModInitializer {
 			ClientConfigHandler.onDisconnect(handler.getConnection());
 			ClientMedicalStateCleaner.onDisconnect();
 			ClientRescueStateCleaner.onDisconnect();
+			FamiliarClient.clear();
 		});
 
 		// ディメンション移動(クライアントのレベルの切り替え)

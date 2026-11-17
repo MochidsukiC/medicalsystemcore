@@ -16,6 +16,8 @@ import jp.houlab.mochidsuki.medicalsystemcore.core.PendingQteManager;
 import jp.houlab.mochidsuki.medicalsystemcore.core.RevokedLicenseSavedData;
 import jp.houlab.mochidsuki.medicalsystemcore.effect.ModEffects;
 import jp.houlab.mochidsuki.medicalsystemcore.entity.ModEntities;
+import jp.houlab.mochidsuki.medicalsystemcore.familiar.FamiliarHintService;
+import jp.houlab.mochidsuki.medicalsystemcore.familiar.FamiliarManager;
 import jp.houlab.mochidsuki.medicalsystemcore.item.ModItems;
 import jp.houlab.mochidsuki.medicalsystemcore.menu.ModMenus;
 import jp.houlab.mochidsuki.medicalsystemcore.network.ModPackets;
@@ -60,6 +62,9 @@ public class Medicalsystemcore implements ModInitializer {
 		GiveUpGuard.register();
 		PendingHealManager.register();
 		PendingQteManager.register();
+		// 使い魔(FamiliarManager が present を更新してから FamiliarHintService が走るよう、この順で登録する)
+		FamiliarManager.register();
+		FamiliarHintService.register();
 
 		// 段 3: サーバーロジック。意識不明ガード(ModEvents)の UseBlockCallback は、ストレッチャー設置より先に登録すること
 		ServerboundPacketHandlers.register();

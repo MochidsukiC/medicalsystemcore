@@ -3,6 +3,7 @@ package jp.houlab.mochidsuki.medicalsystemcore.core;
 import jp.houlab.mochidsuki.medicalsystemcore.block.DefibrillatorBlock;
 import jp.houlab.mochidsuki.medicalsystemcore.blockentity.DefibrillatorBlockEntity;
 import jp.houlab.mochidsuki.medicalsystemcore.common.rules.QteRules;
+import jp.houlab.mochidsuki.medicalsystemcore.familiar.FamiliarHintService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -52,6 +53,8 @@ public final class PendingQteManager {
     public static void begin(ServerPlayer healer, ServerPlayer target, BlockPos defibrillatorPos, InteractionHand hand) {
         PENDING.put(healer.getUUID(), new Pending(target.getUUID(), healer.level().dimension(),
                 defibrillatorPos.immutable(), hand, healer.level().getServer().overworld().getGameTime()));
+        // 使い魔のヒント(QTE の操作説明)。心臓が NORMAL 以外の患者のときだけ送られる
+        FamiliarHintService.onQteBegin(healer, target);
     }
 
     /** healer の記録を取り出す(消さない)。無ければ null。 */

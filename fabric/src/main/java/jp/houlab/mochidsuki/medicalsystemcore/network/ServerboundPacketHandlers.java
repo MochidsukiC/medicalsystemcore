@@ -19,6 +19,7 @@ import jp.houlab.mochidsuki.medicalsystemcore.effect.ModEffects;
 import jp.houlab.mochidsuki.medicalsystemcore.item.BandageItem;
 import jp.houlab.mochidsuki.medicalsystemcore.item.DoctorCardItem;
 import jp.houlab.mochidsuki.medicalsystemcore.item.ElectrodeItem;
+import jp.houlab.mochidsuki.medicalsystemcore.menu.FamiliarMenu;
 import jp.houlab.mochidsuki.medicalsystemcore.util.MedicalAuthorizationUtil;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
@@ -44,7 +45,7 @@ import org.slf4j.LoggerFactory;
 import java.util.Set;
 
 /**
- * クライアント -> サーバーの 6 payload の受信ハンドラ(Forge では各 Serverbound*Packet#handle にあった)。
+ * クライアント -> サーバーの 7 payload の受信ハンドラ(Forge では各 Serverbound*Packet#handle にあった)。
  * ハンドラは Fabric がサーバーのメインスレッドで呼ぶ(Forge の enqueueWork の中に相当)。
  * 送信者は {@code context.player()}(Forge の context.getSender())。検証はすべて Forge 現行のまま。
  */
@@ -61,7 +62,7 @@ public final class ServerboundPacketHandlers {
     private ServerboundPacketHandlers() {
     }
 
-    /** 6 payload の受信ハンドラを登録する。MOD 初期化で 1 回だけ呼ぶ(payload 型の登録 ModPackets#register の後)。 */
+    /** 7 payload の受信ハンドラを登録する。MOD 初期化で 1 回だけ呼ぶ(payload 型の登録 ModPackets#register の後)。 */
     public static void register() {
         ServerPlayNetworking.registerGlobalReceiver(ServerboundFinishHealPacket.TYPE, ServerboundPacketHandlers::handleFinishHeal);
         ServerPlayNetworking.registerGlobalReceiver(ServerboundQTETResultPacket.TYPE, ServerboundPacketHandlers::handleQteResult);
@@ -69,6 +70,7 @@ public final class ServerboundPacketHandlers {
         ServerPlayNetworking.registerGlobalReceiver(ServerboundRequestRescueListPacket.TYPE, ServerboundPacketHandlers::handleRequestRescueList);
         ServerPlayNetworking.registerGlobalReceiver(ServerboundUpdateRescueDataPacket.TYPE, ServerboundPacketHandlers::handleUpdateRescueData);
         ServerPlayNetworking.registerGlobalReceiver(ServerboundDeleteRescueDataPacket.TYPE, ServerboundPacketHandlers::handleDeleteRescueData);
+        ServerPlayNetworking.registerGlobalReceiver(ServerboundOpenFamiliarMenuPacket.TYPE, ServerboundPacketHandlers::handleOpenFamiliarMenu);
     }
 
     // ========== ServerboundFinishHealPacket ==========
@@ -224,6 +226,16 @@ public final class ServerboundPacketHandlers {
                 medicalData.getResuscitationChance(),
                 medicalData.isConscious()
         ), targetPlayer);
+    }
+
+    // ========== ServerboundOpenFamiliarMenuPacket ==========
+
+    private static void handleOpenFamiliarMenu(ServerboundOpenFamiliarMenuPacket payload, ServerPlayNetworking.Context context) {
+        ServerPlayer player = context.player();
+        // 使い魔が出ていない(医師カードが無い・死亡中など)なら開かない
+        if (!player.getAttachedOrElse(ModAttachments.FAMILIAR_PRESENT, false)) return;
+        if (!MedicalAuthorizationUtil.checkMedicalAuthorization(player, "使い魔のバッグ")) return;
+        FamiliarMenu.open(player);
     }
 
     // ========== ServerboundGiveUpPacket ==========
