@@ -13,9 +13,10 @@ import java.util.UUID;
  * 持ち主ごとのアニメーション状態。時刻は呼び出し側が秒で渡す(= (gameTime + partialTick) / 20)。
  *
  * <ul>
- *   <li>通常は guide をループする(idle はゲーム内では使わない)。</li>
+ *   <li>ループするクリップはモードで選ぶ: ヒント表示中(自分の吹き出しが出ている)は guide、それ以外(追従モード)は idle。
+ *       モードが変わったら crossfade して切り替える(idle と guide は連続していない)。leave 中はモードの変化を無視する。</li>
  *   <li>present は tri-state(null = 未同期で未知。描画しない)。appear を再生するのは、直前に観測した値が false(非 null)で今が true の時だけ。
- *       null→true(最初に観測した時に既に true を含む)は appear せず guide から。</li>
+ *       null→true(最初に観測した時に既に true を含む)は appear せず、そのときのモードのループクリップから。</li>
  *   <li>true→false で leave を 1 回再生し、終わったら消す。</li>
  *   <li>クリップの切り替え時は、直前の姿勢から {@link #BLEND_SECONDS} 秒かけて group ごとの TRS を補間してつなぐ。</li>
  * </ul>
@@ -23,6 +24,15 @@ import java.util.UUID;
  */
 final class FamiliarAnimator {
     private static final double BLEND_SECONDS = 0.3;
+
+    /** 再生中のクリップの種類。位置の制御(FamiliarMotion)が使う。 */
+    enum Phase {
+        APPEAR, LOOP, LEAVE
+    }
+
+    /** 姿勢(group ごとの TRS)とフェーズ。 */
+    record Result(float[] pose, Phase phase) {
+    }
 
     private static final class State {
         /** 直前に観測した FAMILIAR_PRESENT。null = 未同期(未知)。 */
@@ -53,18 +63,20 @@ final class FamiliarAnimator {
     }
 
     /**
-     * その持ち主の現在の姿勢(group ごとの TRS)を返す。描画しないなら null。
+     * その持ち主の現在の姿勢(group ごとの TRS)とフェーズを返す。描画しないなら null。
      *
      * @param present FAMILIAR_PRESENT の同期値(null = 未同期)
+     * @param hinting ヒント表示中(ループクリップを guide にする)。false なら idle
      */
-    float[] poseFor(FamiliarModel model, UUID owner, @Nullable Boolean present, double nowSeconds) {
+    @Nullable Result poseFor(FamiliarModel model, UUID owner, @Nullable Boolean present, boolean hinting, double nowSeconds) {
+        FamiliarModel.Clip loopClip = model.clip(hinting ? "guide" : "idle");
         State state = states.get(owner);
         if (state == null) {
             state = new State();
             states.put(owner, state);
             state.present = present;
             if (Boolean.TRUE.equals(present)) {
-                start(state, model.clip("guide"), nowSeconds, null);
+                start(state, loopClip, nowSeconds, null);
             } else {
                 state.hidden = true;
             }
@@ -78,9 +90,9 @@ final class FamiliarAnimator {
                     state.hidden = false;
                     start(state, model.clip("appear"), nowSeconds, from);
                 } else {
-                    // 未同期(null)から出ていると分かった: すでに出ていたものとして guide から
+                    // 未同期(null)から出ていると分かった: すでに出ていたものとして、そのときのループクリップから
                     state.hidden = false;
-                    start(state, model.clip("guide"), nowSeconds, null);
+                    start(state, loopClip, nowSeconds, null);
                 }
             } else if (Boolean.FALSE.equals(present)) {
                 if (!state.hidden) {
@@ -104,9 +116,22 @@ final class FamiliarAnimator {
                 return null;
             }
             float[] last = sample(model, state.clip, duration);
-            start(state, model.clip("guide"), state.clipStart + duration, last);
+            start(state, loopClip, state.clipStart + duration, last);
+        } else if (state.clip.loop() && state.clip != loopClip) {
+            // モードが変わった: 今の姿勢から crossfade して、もう一方のループクリップへ
+            start(state, loopClip, nowSeconds, currentPose(model, state, nowSeconds));
         }
-        return currentPose(model, state, nowSeconds);
+        return new Result(currentPose(model, state, nowSeconds), phaseOf(model, state.clip));
+    }
+
+    private static Phase phaseOf(FamiliarModel model, FamiliarModel.Clip clip) {
+        if (clip == model.clip("appear")) {
+            return Phase.APPEAR;
+        }
+        if (clip == model.clip("leave")) {
+            return Phase.LEAVE;
+        }
+        return Phase.LOOP;
     }
 
     private static void start(State state, FamiliarModel.Clip clip, double nowSeconds, float[] from) {

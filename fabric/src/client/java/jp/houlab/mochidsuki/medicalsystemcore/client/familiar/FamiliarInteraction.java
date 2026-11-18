@@ -13,7 +13,7 @@ import java.util.Optional;
 
 /**
  * 自分の使い魔への右クリック。使用キーの処理(Minecraft#startUseItem)の直前に MinecraftMixin から呼ばれる。
- * カメラから視線方向へのレイを、使い魔の root を中心とした一辺 {@link #BOX_SIZE} の AABB と判定し、
+ * カメラから視線方向へのレイを、使い魔の root group の体の中心を中心とした一辺 {@link #BOX_SIZE} の AABB と判定し、
  * バニラの hitResult より近い(または MISS)なら、バニラの処理を止めて、スニーク中はバッグを開き、そうでなければ吹き出しを進める。
  */
 public final class FamiliarInteraction {
@@ -48,8 +48,8 @@ public final class FamiliarInteraction {
             return false;
         }
 
-        Vec3 root = placement.rootWorld();
-        AABB box = new AABB(root, root).inflate(BOX_SIZE / 2.0);
+        Vec3 center = placement.rootBodyCenterWorld();
+        AABB box = new AABB(center, center).inflate(BOX_SIZE / 2.0);
         Camera camera = mc.gameRenderer.mainCamera();
         Vec3 from = camera.position();
         Vector3fc forward = camera.forwardVector();

@@ -20,6 +20,7 @@ import java.util.UUID;
  */
 public final class FamiliarClient {
     private static final FamiliarAnimator ANIMATOR = new FamiliarAnimator();
+    private static final FamiliarMotion MOTION = new FamiliarMotion();
     private static @Nullable FamiliarModel model;
 
     private FamiliarClient() {
@@ -29,6 +30,7 @@ public final class FamiliarClient {
     static void setModel(@Nullable FamiliarModel newModel) {
         model = newModel;
         ANIMATOR.clear();
+        MOTION.clear();
     }
 
     static @Nullable FamiliarModel model() {
@@ -38,6 +40,7 @@ public final class FamiliarClient {
     /** 切断・JOIN・レベル切り替えで呼ぶ。アニメーション状態と吹き出しを捨てる。 */
     public static void clear() {
         ANIMATOR.clear();
+        MOTION.clear();
         FamiliarBubble.clear();
     }
 
@@ -65,22 +68,29 @@ public final class FamiliarClient {
             uuids.add(player.getUUID());
         }
         ANIMATOR.retainOnly(uuids);
+        MOTION.retainOnly(uuids);
     }
 
     /**
-     * 使い魔の配置。groups は持ち主の補間位置(ownerPos)を原点とした各 group の行列
-     * ({@code RotY(-yaw) · anchor · group を親から順に T·R·S}。yaw は持ち主の体の yaw)。
+     * 使い魔の配置。origin は使い魔のワールド位置(FamiliarMotion)。groups は origin を原点とした各 group の行列
+     * ({@code RotY(theta) · R_anchor · S_anchor · group を親から順に T·R·S})。描画・明るさ・吹き出し・右クリック判定は、すべてこの origin を使う。
      */
-    public record Placement(FamiliarModel model, Vec3 ownerPos, Matrix4f[] groups) {
+    public record Placement(FamiliarModel model, Vec3 origin, Matrix4f[] groups) {
         /** root(Fairy group)の原点のワールド座標。 */
         public Vec3 rootWorld() {
-            Vector3f root = groups[0].transformPosition(new Vector3f());
-            return ownerPos.add(root.x(), root.y(), root.z());
+            Vector3f root = rootOffset();
+            return origin.add(root.x(), root.y(), root.z());
         }
 
-        /** root の持ち主基準のオフセット。 */
+        /** root の原点の origin 基準のオフセット。 */
         public Vector3f rootOffset() {
             return groups[0].transformPosition(new Vector3f());
+        }
+
+        /** root group の体(頂点の範囲)の中心のワールド座標。右クリックの当たり判定の中心。 */
+        public Vec3 rootBodyCenterWorld() {
+            Vector3f center = groups[0].transformPosition(new Vector3f(model.rootBodyCenter()));
+            return origin.add(center.x(), center.y(), center.z());
         }
     }
 
@@ -93,14 +103,18 @@ public final class FamiliarClient {
         if (current == null || mc.level == null) {
             return null;
         }
-        float[] pose = ANIMATOR.poseFor(current, player.getUUID(), presentState(player), nowSeconds(mc.level, partialTick));
-        if (pose == null) {
+        // ヒント表示中(自分の吹き出しが出ている)だけ guide 位置へ。他プレイヤーのヒント状態は同期されないので、他人の使い魔は常に追従モード
+        boolean hinting = player == mc.player && FamiliarBubble.isShowing();
+        double now = nowSeconds(mc.level, partialTick);
+        FamiliarAnimator.Result result = ANIMATOR.poseFor(current, player.getUUID(), presentState(player), hinting, now);
+        if (result == null) {
             return null;
         }
         Vec3 ownerPos = player.getPosition(partialTick);
-        // 体の yaw(補間済み。ピッチは使わない)。頭の向きに付くと視線を向けた分だけ使い魔も回って照準が合わない。
-        // 体の向きは静止中は頭の旋回に追従しないので、使い魔を見て右クリックできる
-        float yaw = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
-        return new Placement(current, ownerPos, FamiliarPose.groupMatrices(current, pose, yaw));
+        Vec3 ownerEye = player.getEyePosition(partialTick);
+        // 体の yaw(補間済み。ピッチは使わない)。guide 位置と追従の定位置はこれを基準にする
+        float bodyYaw = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
+        FamiliarMotion.Frame frame = MOTION.update(current, player.getUUID(), ownerPos, ownerEye, bodyYaw, hinting, result.phase(), now);
+        return new Placement(current, frame.pos(), FamiliarPose.groupMatrices(current, result.pose(), frame.theta()));
     }
 }

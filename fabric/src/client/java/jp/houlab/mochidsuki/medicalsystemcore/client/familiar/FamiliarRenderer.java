@@ -78,11 +78,11 @@ public final class FamiliarRenderer {
                                     SubmitNodeCollector collector, FamiliarClient.Placement placement) {
         FamiliarModel model = placement.model();
         Matrix4f[] groups = placement.groups();
-        Vec3 ownerPos = placement.ownerPos();
+        Vec3 origin = placement.origin();
         int light = lightAt(level, placement.rootWorld());
 
         poseStack.pushPose();
-        poseStack.translate(ownerPos.x - camera.pos.x, ownerPos.y - camera.pos.y, ownerPos.z - camera.pos.z);
+        poseStack.translate(origin.x - camera.pos.x, origin.y - camera.pos.y, origin.z - camera.pos.z);
         for (int m = 0; m < model.materials().size(); m++) {
             List<FamiliarModel.Quad> quads = model.quadsOf(m);
             if (quads.isEmpty()) {
@@ -144,12 +144,12 @@ public final class FamiliarRenderer {
         int top = -(lines.size() * LINE_HEIGHT + LINE_HEIGHT + PADDING * 2);
         int bottom = 0;
 
-        Vec3 ownerPos = placement.ownerPos();
+        Vec3 origin = placement.origin();
         var rootOffset = placement.rootOffset();
         poseStack.pushPose();
-        poseStack.translate(ownerPos.x - camera.pos.x + rootOffset.x(),
-                ownerPos.y - camera.pos.y + rootOffset.y() + BUBBLE_RISE,
-                ownerPos.z - camera.pos.z + rootOffset.z());
+        poseStack.translate(origin.x - camera.pos.x + rootOffset.x(),
+                origin.y - camera.pos.y + rootOffset.y() + BUBBLE_RISE,
+                origin.z - camera.pos.z + rootOffset.z());
         poseStack.mulPose(camera.orientation);
         poseStack.scale(BUBBLE_SCALE, -BUBBLE_SCALE, BUBBLE_SCALE);
 

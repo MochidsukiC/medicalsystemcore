@@ -28,6 +28,7 @@ public final class FamiliarBubble {
 
     /** サーバーからヒントが届いた。 */
     public static void onHint(String hintId, List<Component> hintArgs) {
+        Medicalsystemcore.LOGGER.info("[familiar-debug] received hint {}", hintId);
         FamiliarHint received = FamiliarHint.byId(hintId).orElse(null);
         if (received == null) {
             Medicalsystemcore.LOGGER.warn("Ignoring a familiar hint with an unknown id: {}", hintId);

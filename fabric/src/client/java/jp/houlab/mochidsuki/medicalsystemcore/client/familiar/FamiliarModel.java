@@ -6,6 +6,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
 import java.io.Reader;
 import java.util.ArrayList;
@@ -47,9 +49,12 @@ public final class FamiliarModel {
     private final List<Material> materials;
     private final List<List<Quad>> quadsByMaterial;
     private final Map<String, Clip> clips;
+    /** root group の頂点の範囲(min/max)の中心(root group 空間)。当たり判定の中心に使う。 */
+    private final Vector3fc rootBodyCenter;
 
     private FamiliarModel(int fps, List<String> groupNames, int[] groupParents, float[] anchor,
-                          List<Material> materials, List<List<Quad>> quadsByMaterial, Map<String, Clip> clips) {
+                          List<Material> materials, List<List<Quad>> quadsByMaterial, Map<String, Clip> clips,
+                          Vector3fc rootBodyCenter) {
         this.fps = fps;
         this.groupNames = List.copyOf(groupNames);
         this.groupParents = groupParents;
@@ -57,6 +62,7 @@ public final class FamiliarModel {
         this.materials = List.copyOf(materials);
         this.quadsByMaterial = quadsByMaterial.stream().map(List::copyOf).toList();
         this.clips = Map.copyOf(clips);
+        this.rootBodyCenter = rootBodyCenter;
     }
 
     public int fps() {
@@ -80,22 +86,40 @@ public final class FamiliarModel {
         return quadsByMaterial.get(material);
     }
 
-    /** 名前のクリップ。無ければ読み込み時に失敗しているので、ここでは必ず存在する(guide / appear / leave)。 */
+    /** 名前のクリップ。無ければ読み込み時に失敗しているので、ここでは必ず存在する(idle / guide / appear / leave)。 */
     public Clip clip(String name) {
         return clips.get(name);
     }
 
-    /** anchor(プレイヤー足元基準の TRS)の行列。 */
-    public Matrix4f anchorMatrix() {
+    /** anchor の平行移動(プレイヤー足元基準、yaw 0 の向き)。guide 位置の目標に使う。 */
+    public Vector3f anchorTranslation() {
+        return new Vector3f(anchor[0], anchor[1], anchor[2]);
+    }
+
+    /** anchor の回転・スケールだけの行列(R_anchor · S_anchor。平行移動を含まない)。 */
+    public Matrix4f anchorRotationScale() {
         return new Matrix4f().translationRotateScale(
-                anchor[0], anchor[1], anchor[2],
+                0.0f, 0.0f, 0.0f,
                 anchor[3], anchor[4], anchor[5], anchor[6],
                 anchor[7], anchor[8], anchor[9]);
     }
 
     /**
+     * anchor の回転で、モデルの顔の向き(group 空間の +Z)が向く水平方向の角度 φ0 = atan2(x, z)(ラジアン)。
+     */
+    public float anchorFacing() {
+        Vector3f face = anchorRotationScale().transformDirection(new Vector3f(0.0f, 0.0f, 1.0f));
+        return (float) Math.atan2(face.x(), face.z());
+    }
+
+    /** root group の頂点の範囲の中心(root group 空間)。 */
+    public Vector3fc rootBodyCenter() {
+        return rootBodyCenter;
+    }
+
+    /**
      * JSON を読み込む。形式が想定と違えば例外を投げる(呼び出し側がログに出して描画しない)。
-     * 必須のクリップ: guide / appear / leave。
+     * 必須のクリップ: idle / guide / appear / leave。
      */
     public static FamiliarModel parse(Reader reader) {
         JsonObject root = JsonParser.parseReader(reader).getAsJsonObject();
@@ -203,13 +227,36 @@ public final class FamiliarModel {
             }
             clips.put(entry.getKey(), new Clip(entry.getKey(), start, end, clip.get("loop").getAsBoolean(), frames));
         }
-        for (String required : List.of("guide", "appear", "leave")) {
+        for (String required : List.of("idle", "guide", "appear", "leave")) {
             if (!clips.containsKey(required)) {
                 throw new IllegalArgumentException("missing clip: " + required);
             }
         }
 
-        return new FamiliarModel(fps, groupNames, parents, anchor, materials, quadsByMaterial, clips);
+        return new FamiliarModel(fps, groupNames, parents, anchor, materials, quadsByMaterial, clips, rootBodyCenter(quadsByMaterial));
+    }
+
+    /** group 0(root)の quad 頂点の min/max の中心。root に頂点が無ければ例外。 */
+    private static Vector3fc rootBodyCenter(List<List<Quad>> quadsByMaterial) {
+        Vector3f min = new Vector3f(Float.POSITIVE_INFINITY);
+        Vector3f max = new Vector3f(Float.NEGATIVE_INFINITY);
+        for (List<Quad> quads : quadsByMaterial) {
+            for (Quad quad : quads) {
+                if (quad.group() != 0) {
+                    continue;
+                }
+                float[] v = quad.vertices();
+                for (int i = 0; i < 4; i++) {
+                    int o = i * 5;
+                    min.min(new Vector3f(v[o], v[o + 1], v[o + 2]));
+                    max.max(new Vector3f(v[o], v[o + 1], v[o + 2]));
+                }
+            }
+        }
+        if (min.x() > max.x()) {
+            throw new IllegalArgumentException("the root group has no quads");
+        }
+        return new Vector3f(min).add(max).mul(0.5f);
     }
 
     private static float[] floats(JsonArray array, int expected) {
