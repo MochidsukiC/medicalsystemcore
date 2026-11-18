@@ -42,6 +42,7 @@
 
   "_comment_entities": "=== エンティティ ===",
   "entity.medicalsystemcore.stretcher_entity": "ストレッチャー",
+  "entity.medicalsystemcore.familiar_mount": "使い魔",
 
   "_comment_menus": "=== メニュー/GUI ===",
   "container.medicalsystemcore.iv_stand_menu": "点滴スタンド",

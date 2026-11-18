@@ -150,6 +150,22 @@ final class FamiliarMotion {
         return new Frame(state.pos, state.theta);
     }
 
+    /**
+     * 持ち主が使い魔の乗り物に乗っている間、状態の位置・yaw を乗り物に合わせ続ける。毎フレーム呼ぶこと。
+     * 時刻・フェーズ・モードも更新するので、降りた時は「時刻が飛んだ」とも「ヒント/appear から戻る」とも見なされず、
+     * その場から追従モードへ戻る(瞬間移動しない)。
+     */
+    void pin(UUID owner, Vec3 pos, float theta, double now) {
+        State state = states.computeIfAbsent(owner, key -> new State());
+        state.pos = pos;
+        state.theta = theta;
+        state.lastTime = now;
+        state.returning = false;
+        state.leashMoving = false;
+        state.wasHinting = false;
+        state.lastPhase = FamiliarAnimator.Phase.LOOP;
+    }
+
     /** 追従モードの目標位置。 */
     private static Vec3 followTarget(State state, Vec3 ownerPos, float bodyYaw) {
         if (state.returning) {

@@ -16,6 +16,7 @@ import jp.houlab.mochidsuki.medicalsystemcore.core.PendingHealManager;
 import jp.houlab.mochidsuki.medicalsystemcore.core.PendingQteManager;
 import jp.houlab.mochidsuki.medicalsystemcore.core.RescueDataManager;
 import jp.houlab.mochidsuki.medicalsystemcore.effect.ModEffects;
+import jp.houlab.mochidsuki.medicalsystemcore.familiar.FamiliarMountService;
 import jp.houlab.mochidsuki.medicalsystemcore.item.BandageItem;
 import jp.houlab.mochidsuki.medicalsystemcore.item.DoctorCardItem;
 import jp.houlab.mochidsuki.medicalsystemcore.item.ElectrodeItem;
@@ -62,7 +63,7 @@ public final class ServerboundPacketHandlers {
     private ServerboundPacketHandlers() {
     }
 
-    /** 7 payload の受信ハンドラを登録する。MOD 初期化で 1 回だけ呼ぶ(payload 型の登録 ModPackets#register の後)。 */
+    /** 8 payload の受信ハンドラを登録する。MOD 初期化で 1 回だけ呼ぶ(payload 型の登録 ModPackets#register の後)。 */
     public static void register() {
         ServerPlayNetworking.registerGlobalReceiver(ServerboundFinishHealPacket.TYPE, ServerboundPacketHandlers::handleFinishHeal);
         ServerPlayNetworking.registerGlobalReceiver(ServerboundQTETResultPacket.TYPE, ServerboundPacketHandlers::handleQteResult);
@@ -71,6 +72,7 @@ public final class ServerboundPacketHandlers {
         ServerPlayNetworking.registerGlobalReceiver(ServerboundUpdateRescueDataPacket.TYPE, ServerboundPacketHandlers::handleUpdateRescueData);
         ServerPlayNetworking.registerGlobalReceiver(ServerboundDeleteRescueDataPacket.TYPE, ServerboundPacketHandlers::handleDeleteRescueData);
         ServerPlayNetworking.registerGlobalReceiver(ServerboundOpenFamiliarMenuPacket.TYPE, ServerboundPacketHandlers::handleOpenFamiliarMenu);
+        ServerPlayNetworking.registerGlobalReceiver(ServerboundMountFamiliarPacket.TYPE, ServerboundPacketHandlers::handleMountFamiliar);
     }
 
     // ========== ServerboundFinishHealPacket ==========
@@ -236,6 +238,12 @@ public final class ServerboundPacketHandlers {
         if (!player.getAttachedOrElse(ModAttachments.FAMILIAR_PRESENT, false)) return;
         if (!MedicalAuthorizationUtil.checkMedicalAuthorization(player, "使い魔のバッグ")) return;
         FamiliarMenu.open(player);
+    }
+
+    // ========== ServerboundMountFamiliarPacket ==========
+
+    private static void handleMountFamiliar(ServerboundMountFamiliarPacket payload, ServerPlayNetworking.Context context) {
+        FamiliarMountService.handleMountRequest(context.player(), payload);
     }
 
     // ========== ServerboundGiveUpPacket ==========

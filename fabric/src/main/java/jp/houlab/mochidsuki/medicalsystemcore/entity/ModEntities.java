@@ -1,6 +1,7 @@
 package jp.houlab.mochidsuki.medicalsystemcore.entity;
 
 import jp.houlab.mochidsuki.medicalsystemcore.Medicalsystemcore;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -29,6 +30,18 @@ public final class ModEntities {
                     // この値を足元の高さ(-0.25)とし、姿勢による車両接続点の差は StretcherEntity#getPassengerAttachmentPoint で打ち消す。
                     .passengerAttachments(-0.25F));
 
+    /**
+     * 使い魔に乗るための乗り物。当たり判定は 0.5 x 0.5、乗客の位置は上面(passengerAttachments の既定 = 箱の上面中央)。
+     * 保存はエンティティ側で止める(FamiliarMountEntity#saveAsPassenger)。EntityType の noSave は、サーバーが乗ることを拒否するので使えない。
+     * 追跡範囲は HappyGhast と同じ 10 チャンク。
+     */
+    public static final EntityType<FamiliarMountEntity> FAMILIAR_MOUNT = register("familiar_mount",
+            EntityType.Builder.<FamiliarMountEntity>of(FamiliarMountEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .fireImmune()
+                    .noSummon()
+                    .clientTrackingRange(10));
+
     private static <T extends Entity> EntityType<T> register(String name, EntityType.Builder<T> builder) {
         ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, Medicalsystemcore.id(name));
         return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, builder.build(key));
@@ -36,5 +49,7 @@ public final class ModEntities {
 
     /** クラスのロード(= 登録)を ModInitializer から確実に起こすための呼び出し口。 */
     public static void register() {
+        // LivingEntity は既定の属性が無いと生成時に失敗する
+        FabricDefaultAttributeRegistry.register(FAMILIAR_MOUNT, FamiliarMountEntity.createAttributes());
     }
 }

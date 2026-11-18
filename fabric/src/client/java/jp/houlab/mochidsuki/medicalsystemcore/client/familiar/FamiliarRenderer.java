@@ -76,13 +76,20 @@ public final class FamiliarRenderer {
 
     private static void submitModel(ClientLevel level, CameraRenderState camera, PoseStack poseStack,
                                     SubmitNodeCollector collector, FamiliarClient.Placement placement) {
-        FamiliarModel model = placement.model();
-        Matrix4f[] groups = placement.groups();
         Vec3 origin = placement.origin();
         int light = lightAt(level, placement.rootWorld());
 
         poseStack.pushPose();
         poseStack.translate(origin.x - camera.pos.x, origin.y - camera.pos.y, origin.z - camera.pos.z);
+        submitGeometry(poseStack, collector, placement.model(), placement.groups(), light);
+        poseStack.popPose();
+    }
+
+    /**
+     * モデルの面を、材質ごとの描画タイプ(cutout / translucent)で積む。poseStack の原点が使い魔のワールド位置(カメラ基準)であること。
+     * 追従する使い魔(この FamiliarRenderer)と、乗り物のレンダラー(FamiliarMountRenderer)の共通の描画。
+     */
+    static void submitGeometry(PoseStack poseStack, SubmitNodeCollector collector, FamiliarModel model, Matrix4f[] groups, int light) {
         for (int m = 0; m < model.materials().size(); m++) {
             List<FamiliarModel.Quad> quads = model.quadsOf(m);
             if (quads.isEmpty()) {
@@ -114,7 +121,6 @@ public final class FamiliarRenderer {
                 }
             });
         }
-        poseStack.popPose();
     }
 
     /** 使い魔の位置の明るさ。 */

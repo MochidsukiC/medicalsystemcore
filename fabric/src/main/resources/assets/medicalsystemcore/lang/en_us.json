@@ -42,6 +42,7 @@
 
   "_comment_entities": "=== ENTITIES ===",
   "entity.medicalsystemcore.stretcher_entity": "Stretcher",
+  "entity.medicalsystemcore.familiar_mount": "Familiar",
 
   "_comment_menus": "=== MENUS/GUIS ===",
   "container.medicalsystemcore.iv_stand_menu": "IV Stand",

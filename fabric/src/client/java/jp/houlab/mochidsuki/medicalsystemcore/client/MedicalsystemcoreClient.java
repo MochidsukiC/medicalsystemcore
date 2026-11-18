@@ -10,6 +10,7 @@ import jp.houlab.mochidsuki.medicalsystemcore.blockentity.ModBlockEntities;
 import jp.houlab.mochidsuki.medicalsystemcore.client.familiar.FamiliarBubble;
 import jp.houlab.mochidsuki.medicalsystemcore.client.familiar.FamiliarClient;
 import jp.houlab.mochidsuki.medicalsystemcore.client.familiar.FamiliarInteraction;
+import jp.houlab.mochidsuki.medicalsystemcore.client.familiar.FamiliarMountRenderer;
 import jp.houlab.mochidsuki.medicalsystemcore.client.familiar.FamiliarModelLoader;
 import jp.houlab.mochidsuki.medicalsystemcore.client.familiar.FamiliarRenderer;
 import jp.houlab.mochidsuki.medicalsystemcore.client.model.StretcherModel;
@@ -76,6 +77,7 @@ public class MedicalsystemcoreClient implements ClientModInitializer {
 
 		// レンダラー(Forge の FMLClientSetupEvent / EntityRenderersEvent.RegisterRenderers。Fabric の EntityRendererRegistry などは非推奨なので、AW で公開されたバニラの register を使う。ストレッチャーは 1 回だけ登録する)
 		EntityRenderers.register(ModEntities.STRETCHER_ENTITY, StretcherRenderer::new);
+		EntityRenderers.register(ModEntities.FAMILIAR_MOUNT, FamiliarMountRenderer::new);
 		BlockEntityRenderers.register(ModBlockEntities.DEFIBRILLATOR_BLOCK_ENTITY, DefibrillatorBlockEntityRenderer::new);
 		BlockEntityRenderers.register(ModBlockEntities.HEAD_SIDE_MONITOR_BLOCK_ENTITY, HeadsideMonitorBlockEntityRenderer::new);
 		BlockEntityRenderers.register(ModBlockEntities.IV_STAND_BLOCK_ENTITY, IVStandBlockEntityRenderer::new);

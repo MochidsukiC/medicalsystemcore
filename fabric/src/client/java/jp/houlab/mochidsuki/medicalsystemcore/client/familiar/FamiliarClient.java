@@ -1,6 +1,7 @@
 package jp.houlab.mochidsuki.medicalsystemcore.client.familiar;
 
 import jp.houlab.mochidsuki.medicalsystemcore.capability.ModAttachments;
+import jp.houlab.mochidsuki.medicalsystemcore.entity.FamiliarMountEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.player.Player;
@@ -95,12 +96,20 @@ public final class FamiliarClient {
     }
 
     /**
-     * そのプレイヤーの使い魔の現在の配置。描画しない(モデル無し・出ていない・leave 終了後)なら null。
+     * そのプレイヤーの使い魔の現在の配置。描画しない(モデル無し・出ていない・leave 終了後・使い魔の乗り物に乗っている)なら null。
      * アニメーション状態はここで進める(同じ時刻で何度呼んでも同じ結果)。
      */
     static @Nullable Placement place(Minecraft mc, Player player, float partialTick) {
         FamiliarModel current = model;
         if (current == null || mc.level == null) {
+            return null;
+        }
+        // 使い魔の乗り物に乗っている間は、追従の使い魔を描かない・当たり判定もしない(乗り物のレンダラーが使い魔を描く)。
+        // 位置の状態は乗り物に合わせ続け、降りたらその場から追従に戻る。乗り物のレンダラーは視錐台の外では呼ばれないので、ここ(毎フレーム全プレイヤーで呼ばれる)で合わせる
+        if (player.getVehicle() instanceof FamiliarMountEntity mount) {
+            float mountYaw = Mth.rotLerp(partialTick, mount.yRotO, mount.getYRot());
+            MOTION.pin(player.getUUID(), mount.getPosition(partialTick),
+                    -(float) Math.toRadians(mountYaw) - current.anchorFacing(), nowSeconds(mc.level, partialTick));
             return null;
         }
         // ヒント表示中(自分の吹き出しが出ている)だけ guide 位置へ。他プレイヤーのヒント状態は同期されないので、他人の使い魔は常に追従モード

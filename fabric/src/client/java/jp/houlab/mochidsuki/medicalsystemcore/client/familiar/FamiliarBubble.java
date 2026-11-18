@@ -1,6 +1,7 @@
 package jp.houlab.mochidsuki.medicalsystemcore.client.familiar;
 
 import jp.houlab.mochidsuki.medicalsystemcore.Medicalsystemcore;
+import jp.houlab.mochidsuki.medicalsystemcore.entity.FamiliarMountEntity;
 import jp.houlab.mochidsuki.medicalsystemcore.familiar.FamiliarHint;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -73,6 +74,10 @@ public final class FamiliarBubble {
             return;
         }
         tickCounter++;
+        // 使い魔に乗っている間は吹き出しを出さない(乗った時に消す。乗った後に届くヒントも消す)
+        if (mc.player != null && mc.player.getVehicle() instanceof FamiliarMountEntity) {
+            clear();
+        }
         // 使い魔が消える(true→false)時に閉じる。ヒントは出現の同期より先に届くことがあるので、「出ていない」だけでは閉じない
         boolean present = mc.player != null && FamiliarClient.isPresent(mc.player);
         if (wasPresent && !present) {

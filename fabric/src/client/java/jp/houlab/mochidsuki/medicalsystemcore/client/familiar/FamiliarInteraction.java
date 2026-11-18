@@ -1,5 +1,6 @@
 package jp.houlab.mochidsuki.medicalsystemcore.client.familiar;
 
+import jp.houlab.mochidsuki.medicalsystemcore.network.ServerboundMountFamiliarPacket;
 import jp.houlab.mochidsuki.medicalsystemcore.network.ServerboundOpenFamiliarMenuPacket;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Camera;
@@ -14,7 +15,8 @@ import java.util.Optional;
 /**
  * 自分の使い魔への右クリック。使用キーの処理(Minecraft#startUseItem)の直前に MinecraftMixin から呼ばれる。
  * カメラから視線方向へのレイを、使い魔の root group の体の中心を中心とした一辺 {@link #BOX_SIZE} の AABB と判定し、
- * バニラの hitResult より近い(または MISS)なら、バニラの処理を止めて、スニーク中はバッグを開き、そうでなければ吹き出しを進める。
+ * バニラの hitResult より近い(または MISS)なら、バニラの処理を止めて、スニーク中はバッグを開き、吹き出しが出ていればページを進め、
+ * どちらでもなければ使い魔に乗る要求を送る(root のワールド座標つき)。
  */
 public final class FamiliarInteraction {
     private static final double BOX_SIZE = 0.45;
@@ -75,8 +77,11 @@ public final class FamiliarInteraction {
             armed = false;
             if (mc.player.isShiftKeyDown()) {
                 ClientPlayNetworking.send(new ServerboundOpenFamiliarMenuPacket());
-            } else {
+            } else if (FamiliarBubble.isShowing()) {
                 FamiliarBubble.advance();
+            } else {
+                Vec3 root = placement.rootWorld();
+                ClientPlayNetworking.send(new ServerboundMountFamiliarPacket(root.x, root.y, root.z));
             }
         }
         return true;

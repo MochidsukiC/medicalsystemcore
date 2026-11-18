@@ -9,7 +9,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 
 /**
- * 全 16 payload の型登録と、サーバー側の送信ヘルパー。
+ * 全 17 payload の型登録と、サーバー側の送信ヘルパー。
  * クライアント → サーバーの送信は client ソースセット側(ClientPlayNetworking.send)で行う(main からは参照できない)。
  * 受信ハンドラはここでは登録しない(サーバー側は段 3、クライアント側は段 4/5)。
  */
@@ -36,6 +36,7 @@ public class ModPackets {
         PayloadTypeRegistry.serverboundPlay().register(ServerboundGiveUpPacket.TYPE, ServerboundGiveUpPacket.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(ServerboundDeleteRescueDataPacket.TYPE, ServerboundDeleteRescueDataPacket.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(ServerboundOpenFamiliarMenuPacket.TYPE, ServerboundOpenFamiliarMenuPacket.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(ServerboundMountFamiliarPacket.TYPE, ServerboundMountFamiliarPacket.STREAM_CODEC);
     }
 
     // 特定のプレイヤーにパケットを送信するヘルパーメソッド

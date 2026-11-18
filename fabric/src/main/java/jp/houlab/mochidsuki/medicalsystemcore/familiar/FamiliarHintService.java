@@ -5,6 +5,7 @@ import jp.houlab.mochidsuki.medicalsystemcore.capability.IPlayerMedicalData;
 import jp.houlab.mochidsuki.medicalsystemcore.capability.ModAttachments;
 import jp.houlab.mochidsuki.medicalsystemcore.common.model.HeartStatus;
 import jp.houlab.mochidsuki.medicalsystemcore.effect.ModEffects;
+import jp.houlab.mochidsuki.medicalsystemcore.entity.FamiliarMountEntity;
 import jp.houlab.mochidsuki.medicalsystemcore.network.ClientboundFamiliarHintPacket;
 import jp.houlab.mochidsuki.medicalsystemcore.network.ModPackets;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
@@ -103,8 +104,10 @@ public final class FamiliarHintService {
 
     // ========== 定期スキャン ==========
 
+    /** 使い魔が出ていてヒントが ON で、使い魔に乗っていない(乗っている間は吹き出しを出さない。QTE も同じ経路)。 */
     private static boolean isActiveOwner(ServerPlayer player) {
         return FamiliarManager.isPresent(player)
+                && !(player.getVehicle() instanceof FamiliarMountEntity)
                 && player.getAttachedOrCreate(ModAttachments.FAMILIAR_DATA).hintsEnabled();
     }
 
