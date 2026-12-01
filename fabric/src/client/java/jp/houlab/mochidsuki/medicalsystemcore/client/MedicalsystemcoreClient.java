@@ -94,6 +94,7 @@ public class MedicalsystemcoreClient implements ClientModInitializer {
 		FamiliarModelLoader.register();
 		FamiliarRenderer.register();
 		ClientTickEvents.START_CLIENT_TICK.register(FamiliarInteraction::onStartTick);
+		ClientTickEvents.START_CLIENT_TICK.register(FamiliarClient::onStartTick);
 		ClientTickEvents.END_CLIENT_TICK.register(FamiliarBubble::tick);
 
 		// 救急タブレットの追跡オーバーレイ(items/rescue_tablet.json の minecraft:special から参照される special model)

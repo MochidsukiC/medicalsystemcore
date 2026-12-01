@@ -57,9 +57,26 @@ public final class FamiliarClient {
         return player.getAttachedOrElse(ModAttachments.FAMILIAR_PRESENT, false);
     }
 
-    /** 今の時刻(秒)。(gameTime + partialTick) / 20。 */
-    static double nowSeconds(ClientLevel level, float partialTick) {
-        return (level.getGameTime() + (double) partialTick) / 20.0;
+    /**
+     * 使い魔の時計の tick 数。クライアントの level が tick した回数(Minecraft#tick で、level があり一時停止中でない時)。
+     * level の gameTime はサーバーの時刻同期(約 1 秒ごと)で戻ったり飛んだりするので、アニメーションと位置の時計には使わない。
+     */
+    private static long clockTicks;
+
+    /**
+     * START_CLIENT_TICK で呼ぶ。tick の始めで進めるのは、tick の途中(右クリックの処理など)で呼ばれた時も、
+     * partialTick が新しい tick 基準に戻った値と組み合わさって時刻が戻らないようにするため(END で進めると、tick の途中は
+     * 古い tick 数 + 新しい partialTick になり、直前の描画フレームより時刻が戻る)。
+     */
+    public static void onStartTick(Minecraft mc) {
+        if (mc.level != null && !mc.isPaused()) {
+            clockTicks++;
+        }
+    }
+
+    /** 今の時刻(秒)。(使い魔の時計の tick 数 + partialTick) / 20。単調に増える。 */
+    static double nowSeconds(float partialTick) {
+        return (clockTicks + (double) partialTick) / 20.0;
     }
 
     /** level にいないプレイヤーのアニメーション状態を捨てる。 */
@@ -109,12 +126,12 @@ public final class FamiliarClient {
         if (player.getVehicle() instanceof FamiliarMountEntity mount) {
             float mountYaw = Mth.rotLerp(partialTick, mount.yRotO, mount.getYRot());
             MOTION.pin(player.getUUID(), mount.getPosition(partialTick),
-                    -(float) Math.toRadians(mountYaw) - current.anchorFacing(), nowSeconds(mc.level, partialTick));
+                    -(float) Math.toRadians(mountYaw) - current.anchorFacing(), nowSeconds(partialTick));
             return null;
         }
         // ヒント表示中(自分の吹き出しが出ている)だけ guide 位置へ。他プレイヤーのヒント状態は同期されないので、他人の使い魔は常に追従モード
         boolean hinting = player == mc.player && FamiliarBubble.isShowing();
-        double now = nowSeconds(mc.level, partialTick);
+        double now = nowSeconds(partialTick);
         FamiliarAnimator.Result result = ANIMATOR.poseFor(current, player.getUUID(), presentState(player), hinting, now);
         if (result == null) {
             return null;
