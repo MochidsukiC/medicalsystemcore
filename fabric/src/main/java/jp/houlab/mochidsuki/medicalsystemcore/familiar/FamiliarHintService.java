@@ -1,6 +1,5 @@
 package jp.houlab.mochidsuki.medicalsystemcore.familiar;
 
-import jp.houlab.mochidsuki.medicalsystemcore.Medicalsystemcore;
 import jp.houlab.mochidsuki.medicalsystemcore.capability.IPlayerMedicalData;
 import jp.houlab.mochidsuki.medicalsystemcore.capability.ModAttachments;
 import jp.houlab.mochidsuki.medicalsystemcore.common.model.HeartStatus;
@@ -188,7 +187,6 @@ public final class FamiliarHintService {
         if (subject != null) {
             state.pairSentTick.put(new PairKey(hint, subject), tick);
         }
-        Medicalsystemcore.LOGGER.info("[familiar-debug] send hint {} to {}", hint.id(), owner.getName().getString());
         ModPackets.sendToPlayer(new ClientboundFamiliarHintPacket(hint.id(), args), owner);
     }
 
