@@ -40,6 +40,14 @@ Forge と Fabric は Gradle の要求が衝突するため独立したビルド�
 - 死亡時は医療データを引き継がない。End からの帰還では引き継ぐ。
 - /kill は NORMAL なら心停止、心停止中なら死亡。
 
+### 使い魔(Fabric 26.2 版のみ、ブランチ feat/familiar)
+- 有効な医師カードを持っている間、新人医師を支える使い魔が常駐する。出現状態はサーバーが 10 tick ごとに判定し、attachment FAMILIAR_PRESENT で全クライアントへ同期(FamiliarManager)。不死身。
+- 医療バッグと同じ 27 スロットの収納(attachment FAMILIAR_DATA、persistent + copyOnDeath。死んでも中身は残る)。スニーク + 右クリックで開く。インベントリ画面にヒント ON/OFF ボタン。
+- 状況に応じたヒントを使い魔の吹き出しで出す(持ち主にだけ。FamiliarHintService → ClientboundFamiliarHintPacket → FamiliarBubble)。右クリックでページ送り。初回出現時に 1 度だけ挨拶(FamiliarData.welcomed)。ヒント表示中は持ち主の右前へ移動、それ以外は右後ろ・頭上をふわふわ追従(FamiliarMotion)。
+- ヒントが出ていない時に右クリックすると乗れる。操作はハッピーガストと同じ(FamiliarMountEntity は HappyGhast の騎乗処理を写した LivingEntity、速度はダッシュ相当 約 5.6 ブロック/秒)。スニークで降りる。空中で降りるとそのまま落下する(ユーザー判断で現状維持)。乗っている間はヒントを出さない。乗り物は保存されず、ログアウト時に降ろして消す。サーバーはクライアントが送る乗車位置を「距離 6 ブロック以内・目から見えている・ブロックに埋まっていない」の 3 条件で検証し、満たさなければ乗せない。
+- モデルは Blender の fairy_proto1_anim.blend を tools/blender/export_familiar.py で `fabric/src/main/resources/assets/medicalsystemcore/familiar/fairy.json` に書き出したもの。テクスチャはバニラのもの。クリップは idle / guide / appear / leave(24fps)。書き出し規則: あるクリップの範囲にキーが無いチャンネルは他クリップのキーを外挿せず休止値(回転 0・スケール 1)で書く。位置チャンネルにキーが無ければエラー。
+- アニメーションと位置の時計はクライアントローカルの tick カウンタ(START_CLIENT_TICK で進む)。level の gameTime はサーバーの時刻同期と tick 途中の呼び出しで戻るため使わない(戻ると使い魔が定位置へスナップして右クリックが当たらなくなる不具合があった)。
+
 ### Fabric 版の Forge との意図的な挙動差
 - 心停止中の無敵時はノックバックも無い(ALLOW_DAMAGE)。
 - 意識不明中はエンティティ攻撃も止める(Forge より範囲が広い)。
@@ -59,6 +67,13 @@ docs/bug-audit.md の監査バグ(B01〜B63)は、B20(意図した仕様)と B30
 ### 既知の不具合(Forge 由来、両ローダー共通)
 - StretcherBlock に ticker が無く、BlockEntity の tick が動かない。
 - インベントリ満杯で意識不明になると、手持ちアイテムを失うことがある。
+
+### 使い魔の既知の制限(Fabric 版)
+- 使い魔が壁に埋まっていると右クリックできない。
+- 医師カードを失ってから最大 0.5 秒(次の FAMILIAR_PRESENT 更新まで)、乗る要求やバッグ操作が通る(レビューで LOW 指摘、許容として据え置き)。
+- 乗っている間の HUD に乗り物のハートが出る可能性、乗車時に持ち主が約 2 ブロック持ち上がる、ハッピーガストのカメラ距離・騎乗音は未移植(いずれも未対応)。
+- 開発環境の注意: シングルプレイではホストのプレイヤーデータが level.dat に入るため、runClient で毎回プレイヤー名が変わっても前回のデータ(welcomed を含む)を引き継ぐ。挨拶を確認するには新しいワールドを作る。
+- 使い魔部分の自動テストは無い。
 
 ## 4. TODO(順序付き)
 
