@@ -8,7 +8,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 /**
  * クライアントからサーバーへ、使い魔に乗るよう要求する。x/y/z はクライアントが描いている使い魔の root のワールド座標。
- * サーバーは検証してから(プレイヤーから離れすぎていればプレイヤーの位置で)乗り物を生成する。受信ハンドラは ServerboundPacketHandlers。
+ * サーバーは検証してから(近い・目から見えている・ブロックに埋まっていない。満たさなければ乗せない)乗り物を生成する。受信ハンドラは ServerboundPacketHandlers。
  */
 public record ServerboundMountFamiliarPacket(double x, double y, double z) implements CustomPacketPayload {
 
