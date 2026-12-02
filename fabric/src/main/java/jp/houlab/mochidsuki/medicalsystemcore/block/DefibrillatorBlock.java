@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import jp.houlab.mochidsuki.medicalsystemcore.blockentity.DefibrillatorBlockEntity;
 import jp.houlab.mochidsuki.medicalsystemcore.blockentity.ModBlockEntities;
 import jp.houlab.mochidsuki.medicalsystemcore.core.ModDataComponents;
+import jp.houlab.mochidsuki.medicalsystemcore.familiar.FamiliarHintService;
 import jp.houlab.mochidsuki.medicalsystemcore.item.ElectrodeItem;
 import jp.houlab.mochidsuki.medicalsystemcore.item.ModItems;
 import jp.houlab.mochidsuki.medicalsystemcore.util.MedicalAuthorizationUtil;
@@ -11,6 +12,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -129,6 +131,7 @@ public class DefibrillatorBlock extends BaseEntityBlock {
         else if (heldItem.isEmpty() && !be.arePadsTaken()) {
             player.setItemInHand(hand, createLinkedElectrode(be));
             player.sendSystemMessage(Component.literal("§a電極を準備しました。"));
+            notifyFamiliarPrepared(player);
             // ▼▼▼ ブロックの状態を「パッドなし」に更新 ▼▼▼
             level.setBlock(pos, be.getBlockState().setValue(HAS_PADS, false), 3);
             be.setChanged();
@@ -137,6 +140,7 @@ public class DefibrillatorBlock extends BaseEntityBlock {
         else if (heldItem.isEmpty() && player.isShiftKeyDown()) {
             player.setItemInHand(hand, createLinkedElectrode(be));
             player.sendSystemMessage(Component.translatable("message.medicalsystemcore.electrode.reissued").withStyle(ChatFormatting.GREEN));
+            notifyFamiliarPrepared(player);
             be.setChanged();
         }
         // 電極がすでに取り出されている
@@ -178,6 +182,14 @@ public class DefibrillatorBlock extends BaseEntityBlock {
         // 全ての条件をクリアした場合、チャージを開始
         be.startCharge();
         player.sendSystemMessage(Component.literal("§eチャージを開始します..."));
+        notifyFamiliarPrepared(player);
+    }
+
+    /** 使い魔のヒント(電極を取った・充電を始めた時に、まだ蘇生させるべきでない患者がいれば止める)。サーバー側の ServerPlayer だけ。 */
+    private static void notifyFamiliarPrepared(Player player) {
+        if (player instanceof ServerPlayer serverPlayer) {
+            FamiliarHintService.onDefibrillatorPrepared(serverPlayer);
+        }
     }
 
 

@@ -16,6 +16,7 @@ import jp.houlab.mochidsuki.medicalsystemcore.core.PendingHealManager;
 import jp.houlab.mochidsuki.medicalsystemcore.core.PendingQteManager;
 import jp.houlab.mochidsuki.medicalsystemcore.core.RescueDataManager;
 import jp.houlab.mochidsuki.medicalsystemcore.effect.ModEffects;
+import jp.houlab.mochidsuki.medicalsystemcore.familiar.FamiliarHintService;
 import jp.houlab.mochidsuki.medicalsystemcore.familiar.FamiliarMountService;
 import jp.houlab.mochidsuki.medicalsystemcore.item.BandageItem;
 import jp.houlab.mochidsuki.medicalsystemcore.item.DoctorCardItem;
@@ -216,6 +217,9 @@ public final class ServerboundPacketHandlers {
             }
             case FAILED, NOT_APPLICABLE -> healer.sendSystemMessage(Component.literal("§c蘇生失敗。"), true);
         }
+
+        // 使い魔のヒント(除細動の失敗回数の記録と、心室細動への移行・蘇生成功の案内)。QTE_FAILED は上で return 済み
+        FamiliarHintService.onShockResult(healer, targetPlayer, shock);
 
         // 状態が変化したので、全クライアントに同期
         ModPackets.sendToAllTracking(new ClientboundCoreStatsPacket(

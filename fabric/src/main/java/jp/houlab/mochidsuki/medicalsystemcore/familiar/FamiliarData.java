@@ -33,15 +33,17 @@ public final class FamiliarData {
 
     private boolean hintsEnabled;
     private boolean welcomed;
+    private boolean monitorTutorialShown;
     private final Slots slots;
 
     public FamiliarData() {
-        this(true, false, new Slots());
+        this(true, false, false, new Slots());
     }
 
-    private FamiliarData(boolean hintsEnabled, boolean welcomed, Slots slots) {
+    private FamiliarData(boolean hintsEnabled, boolean welcomed, boolean monitorTutorialShown, Slots slots) {
         this.hintsEnabled = hintsEnabled;
         this.welcomed = welcomed;
+        this.monitorTutorialShown = monitorTutorialShown;
         this.slots = slots;
     }
 
@@ -59,6 +61,15 @@ public final class FamiliarData {
 
     public void setWelcomed(boolean welcomed) {
         this.welcomed = welcomed;
+    }
+
+    /** モニターの読み方の説明(READ_MONITOR)を送り済みか。 */
+    public boolean monitorTutorialShown() {
+        return monitorTutorialShown;
+    }
+
+    public void setMonitorTutorialShown(boolean monitorTutorialShown) {
+        this.monitorTutorialShown = monitorTutorialShown;
     }
 
     /** そのスロットが読めずに raw のまま保持されているか。 */
@@ -161,6 +172,8 @@ public final class FamiliarData {
     public static final Codec<FamiliarData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.BOOL.optionalFieldOf("hints_enabled", true).forGetter(FamiliarData::hintsEnabled),
             Codec.BOOL.optionalFieldOf("welcomed", false).forGetter(FamiliarData::welcomed),
+            Codec.BOOL.optionalFieldOf("monitor_tutorial_shown", false).forGetter(FamiliarData::monitorTutorialShown),
             SLOTS_CODEC.optionalFieldOf("slots").forGetter(data -> Optional.of(data.slots))
-    ).apply(instance, (hints, welcomed, slots) -> new FamiliarData(hints, welcomed, slots.orElseGet(Slots::new))));
+    ).apply(instance, (hints, welcomed, monitorTutorialShown, slots) ->
+            new FamiliarData(hints, welcomed, monitorTutorialShown, slots.orElseGet(Slots::new))));
 }

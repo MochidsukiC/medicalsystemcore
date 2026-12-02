@@ -11,7 +11,7 @@ import java.util.List;
 
 /**
  * 自分の使い魔の吹き出しの状態(現在のヒント・ページ・引数)。
- * 表示中に新しいヒントが来たら無視する(QTE は差し替える)。最終ページで右クリックすると閉じ、最後の操作から 20 秒で自動的に閉じる。
+ * 新しいヒントが来たら、表示中でも常にそれで置き換える(ページ 1 から)。最終ページで右クリックすると閉じ、最後の操作から 20 秒で自動的に閉じる。
  * 時間はクライアント tick で数える(一時停止中は止まる)。クライアントスレッドからだけ触る。
  */
 public final class FamiliarBubble {
@@ -34,10 +34,7 @@ public final class FamiliarBubble {
             Medicalsystemcore.LOGGER.warn("Ignoring a familiar hint with an unknown id: {}", hintId);
             return;
         }
-        // 表示中は新しいヒントを無視する。ただし QTE は、いま必要な操作の説明なので差し替える
-        if (hint != null && received != FamiliarHint.QTE) {
-            return;
-        }
+        // 表示中でも常に新しいヒントで置き換える(サーバーが「今やるべき 1 件」を選んで送ってくるので、古い吹き出しを残さない)
         hint = received;
         page = 0;
         args = List.copyOf(hintArgs);

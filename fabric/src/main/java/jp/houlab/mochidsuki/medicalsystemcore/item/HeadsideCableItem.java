@@ -2,9 +2,11 @@ package jp.houlab.mochidsuki.medicalsystemcore.item;
 
 import jp.houlab.mochidsuki.medicalsystemcore.blockentity.HeadsideMonitorBlockEntity;
 import jp.houlab.mochidsuki.medicalsystemcore.core.ModDataComponents;
+import jp.houlab.mochidsuki.medicalsystemcore.familiar.FamiliarHintService;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -64,6 +66,10 @@ public class HeadsideCableItem extends Item {
             pPlayer.sendSystemMessage(Component.literal("§a" + targetPlayer.getName().getString() + " をモニターに接続しました。"));
             // ケーブルを消費(クリエイティブでは pStack が Player.interactOn の作ったコピーなので、手持ちの実物を減らす)
             pPlayer.getItemInHand(pHand).shrink(1);
+            // 使い魔のヒント(モニターの読み方。持ち主ごとに 1 度だけ)
+            if (pPlayer instanceof ServerPlayer healer) {
+                FamiliarHintService.onMonitorConnected(healer, targetPlayer);
+            }
             return InteractionResult.SUCCESS;
         }
 
