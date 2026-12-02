@@ -206,8 +206,6 @@ public final class ServerboundPacketHandlers {
             case SUCCESS -> {
                 healer.sendSystemMessage(Component.literal("§a蘇生成功！"), true);
                 targetPlayer.sendSystemMessage(Component.literal("§a蘇生された！"));
-
-                // TODO: 仕様にある「1分間低血液量ダメージ無効」エフェクトをここで付与
             }
             case FAILED_TRANSITIONED -> {
                 if (shock.newStatus() == HeartStatus.VF) {
